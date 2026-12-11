@@ -17,7 +17,7 @@
 - `--cookies` 支持用户自己的 cookies.txt（用于高码率音频）。
 - 离线测试（假的 yt-dlp，不联网）+ 可选的真实网络测试（`BILI_AUDIO_LIVE=1`）。
 - GitHub Actions：Windows / Ubuntu × Python 3.10 / 3.12 / 3.13。
-- `docs/CODE-TOUR.md` 代码导读、`docs/USAGE.md` 完整用法、`PUBLISH.md` 发布步骤。
+- `docs/CODE-TOUR.md` 代码导读、`docs/USAGE.md` 完整用法。
 - `release.yml`：发布 GitHub Release 时构建 sdist + wheel 并挂到 Release 页面。
 - `publish.yml`：同一时机把包上传 PyPI（Trusted Publishing，无需 token）；不配 PyPI 也不影响 Release 资产。
 

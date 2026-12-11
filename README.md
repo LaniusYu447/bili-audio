@@ -50,8 +50,7 @@ bili-audio BV1nrCizAE1Z --json      # 给脚本用
 |---|---|
 | 全部参数、退出码、cookie、命名模板 | [docs/USAGE.md](docs/USAGE.md) |
 | 代码怎么读、怎么改 | [docs/CODE-TOUR.md](docs/CODE-TOUR.md) |
-| 怎么发布 / 改发版流程 | [PUBLISH.md](PUBLISH.md) |
-| 参与贡献 | [CONTRIBUTING.md](CONTRIBUTING.md) |
+| 参与贡献 / 发版流程 | [CONTRIBUTING.md](CONTRIBUTING.md) |
 | 版本变化 | [CHANGELOG.md](CHANGELOG.md) |
 
 ## 合规

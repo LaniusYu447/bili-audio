@@ -48,7 +48,7 @@ target**; other sites usually work but are not promised.
 
 ## Docs
 
-[Usage](docs/USAGE.md) · [Code tour](docs/CODE-TOUR.md) · [Publishing](PUBLISH.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
+[Usage](docs/USAGE.md) · [Code tour](docs/CODE-TOUR.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
 
 ## Legal
 
