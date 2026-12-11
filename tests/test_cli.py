@@ -1,0 +1,67 @@
+from __future__ import annotations
+
+import json
+from pathlib import Path
+
+import pytest
+
+import bili_audio.cli as cli
+from bili_audio.core import Extraction
+from bili_audio.errors import ExtractError
+
+
+def test_dry_run_prints_title(monkeypatch: pytest.MonkeyPatch) -> None:
+    monkeypatch.setattr(
+        cli,
+        "probe",
+        lambda url, cookies=None: {"title": "测试视频", "duration": 61.5},
+    )
+
+    assert cli.main(["BV1xx411c7mD", "--dry-run"]) == 0
+
+
+def test_json_success(monkeypatch: pytest.MonkeyPatch, capsys, tmp_path: Path) -> None:
+    file = tmp_path / "a.m4a"
+    file.write_bytes(b"12345")
+    monkeypatch.setattr(
+        cli,
+        "extract",
+        lambda *a, **kw: Extraction(file=file, title="t", duration=1.0),
+    )
+
+    assert cli.main(["BV1xx411c7mD", "--json"]) == 0
+
+    payload = json.loads(capsys.readouterr().out)
+    assert payload == {
+        "ok": True,
+        "file": str(file),
+        "bytes": 5,
+        "skipped": False,
+        "title": "t",
+        "duration": 1.0,
+    }
+
+
+def test_bad_format_exits_two(tmp_path: Path) -> None:
+    # argparse rejects unknown choices itself, which is still exit code 2.
+    with pytest.raises(SystemExit) as caught:
+        cli.main(["BV1xx411c7mD", "-f", "flac", "-o", str(tmp_path)])
+    assert caught.value.code == 2
+
+
+def test_error_code_maps_to_exit_code(
+    monkeypatch: pytest.MonkeyPatch, capsys
+) -> None:
+    def boom(*args: object, **kwargs: object) -> Extraction:
+        raise ExtractError("auth-required", "需要登录")
+
+    monkeypatch.setattr(cli, "extract", boom)
+
+    assert cli.main(["BV1xx411c7mD"]) == 4
+    assert "auth-required" in capsys.readouterr().err
+
+
+def test_missing_url_exits_two() -> None:
+    with pytest.raises(SystemExit) as caught:
+        cli.main([])
+    assert caught.value.code == 2

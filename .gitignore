@@ -1,0 +1,24 @@
+# Python
+.venv/
+venv/
+.venv*/
+__pycache__/
+*.py[cod]
+*.egg-info/
+build/
+dist/
+
+# Tooling caches
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# Never commit login material
+cookies.txt
+*.cookies
+
+# Local downloads
+downloads/
+out_test/
+*.part
+*.ytdl

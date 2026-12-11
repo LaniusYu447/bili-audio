@@ -1,0 +1,5 @@
+# Normalise line endings so Windows contributors do not churn every file.
+* text=auto eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

@@ -1,0 +1,295 @@
+"""The whole download engine: two public functions, no printing, no exit codes.
+
+``probe`` reads metadata, ``extract`` downloads one audio track. Both raise
+:class:`~bili_audio.errors.ExtractError` with a stable ``code``.
+
+Nothing here is Bilibili-specific on purpose: the URL is handed to yt-dlp as
+is, so other sites keep working without code changes. Bilibili is simply the
+site this project promises to support and tunes for.
+"""
+
+from __future__ import annotations
+
+import dataclasses
+import pathlib
+import re
+
+import yt_dlp
+from imageio_ffmpeg import get_ffmpeg_exe
+
+from .errors import ExtractError, classify
+
+FORMATS: tuple[str, ...] = ("m4a", "mp3", "opus", "wav")
+DEFAULT_NAMING = "%(title)s [%(id)s]"
+
+_RATE_RE = re.compile(r"^\s*(\d+(?:\.\d+)?)\s*([kKmMgG]?)\s*$")
+_RATE_UNITS = {"": 1, "k": 1_000, "m": 1_000_000, "g": 1_000_000_000}
+_BV_RE = re.compile(r"^BV[0-9A-Za-z]{10}$", re.IGNORECASE)
+_AV_RE = re.compile(r"^av(\d+)$", re.IGNORECASE)
+_BARE_HOST_RE = re.compile(r"^(?:(?:www|m)\.)?(?:bilibili\.com|b23\.tv)/", re.IGNORECASE)
+
+
+def normalize_url(value: str) -> str:
+    """Accept what people actually paste: BV id, av number, or a bare domain.
+
+    yt-dlp only understands URLs, so a bare ``BV1xx411c7mD`` would otherwise
+    fail with "[generic] is not a valid URL".
+    """
+    text = value.strip()
+    if _BV_RE.fullmatch(text):
+        return f"https://www.bilibili.com/video/{text}/"
+    av = _AV_RE.fullmatch(text)
+    if av:
+        return f"https://www.bilibili.com/video/av{av.group(1)}/"
+    if "://" not in text and _BARE_HOST_RE.match(text):
+        return f"https://{text}"
+    return text
+
+
+@dataclasses.dataclass(frozen=True)
+class Extraction:
+    """What ``extract`` produced, or the existing file it skipped."""
+
+    file: pathlib.Path
+    skipped: bool = False
+    title: str | None = None
+    duration: float | None = None
+
+    @property
+    def size(self) -> int:
+        return self.file.stat().st_size
+
+
+def parse_rate(value: str | int) -> int:
+    """Turn ``"2M"`` / ``"500k"`` / ``2000000`` into bytes per second."""
+    if isinstance(value, int):
+        if value <= 0:
+            raise ExtractError("bad-input", "rate limit must be positive")
+        return value
+    match = _RATE_RE.match(str(value))
+    if not match:
+        raise ExtractError("bad-input", f"cannot parse rate limit: {value!r}")
+    amount, unit = match.groups()
+    rate = int(float(amount) * _RATE_UNITS[unit.lower()])
+    if rate <= 0:
+        raise ExtractError("bad-input", "rate limit must be positive")
+    return rate
+
+
+def _ffmpeg_location() -> str:
+    """The bundled ffmpeg executable itself.
+
+    imageio-ffmpeg ships a versioned filename (``ffmpeg-win-x86_64-v9.exe``),
+    so pointing yt-dlp at the *directory* makes it look for a plain
+    ``ffmpeg``/``ffmpeg.exe`` and fail. A file path is matched by basename.
+    """
+    return get_ffmpeg_exe()
+
+
+def _common_options(
+    *,
+    cookies: str | None,
+    naming: str,
+    safe_names: bool,
+) -> dict:
+    options: dict = {
+        "quiet": True,
+        "no_warnings": True,
+        "noprogress": True,
+        "noplaylist": True,
+        "socket_timeout": 30,
+        "retries": 3,
+        "fragment_retries": 3,
+        "extractor_retries": 3,
+        "http_headers": {"Referer": "https://www.bilibili.com/"},
+        "outtmpl": {"default": f"{naming}.%(ext)s"},
+    }
+    if cookies:
+        options["cookiefile"] = cookies
+    if safe_names:
+        options["windowsfilenames"] = True
+        options["restrictfilenames"] = True
+    return options
+
+
+def _download_options(
+    out: pathlib.Path,
+    fmt: str,
+    common: dict,
+    *,
+    limit_rate: int | None,
+    rate_limit: bool,
+) -> dict:
+    options = dict(common)
+    options.update(
+        {
+            "format": "bestaudio/best",
+            "paths": {"home": str(out)},
+            "ffmpeg_location": _ffmpeg_location(),
+            "postprocessors": [
+                {
+                    "key": "FFmpegExtractAudio",
+                    "preferredcodec": fmt,
+                    # Ignored for m4a: that path remuxes the original AAC stream.
+                    "preferredquality": "0" if fmt != "mp3" else "320",
+                },
+                {"key": "FFmpegMetadata", "add_metadata": True},
+            ],
+        }
+    )
+    if limit_rate:
+        options["ratelimit"] = limit_rate
+    if rate_limit:
+        options["sleep_interval"] = 1
+        options["max_sleep_interval"] = 3
+    return options
+
+
+def _open(options: dict) -> yt_dlp.YoutubeDL:
+    return yt_dlp.YoutubeDL(options)
+
+
+def _info_of(info: dict | None) -> dict:
+    if not isinstance(info, dict):
+        raise ExtractError("unavailable", "yt-dlp returned no metadata for this URL")
+    return info
+
+
+def probe(url: str, *, cookies: str | None = None) -> dict:
+    """Read metadata without downloading anything."""
+    url = normalize_url(url)
+    options = {
+        "quiet": True,
+        "no_warnings": True,
+        "noplaylist": True,
+        "skip_download": True,
+        "socket_timeout": 30,
+        "http_headers": {"Referer": "https://www.bilibili.com/"},
+    }
+    if cookies:
+        options["cookiefile"] = cookies
+    try:
+        with _open(options) as ydl:
+            info = _info_of(ydl.extract_info(url, download=False))
+    except ExtractError:
+        raise
+    except yt_dlp.utils.DownloadError as exc:
+        raise classify(exc) from exc
+    except yt_dlp.utils.YoutubeDLError as exc:
+        raise classify(exc) from exc
+    return {
+        "id": info.get("id"),
+        "title": info.get("title"),
+        "uploader": info.get("uploader") or info.get("channel"),
+        "duration": info.get("duration"),
+        "webpage_url": info.get("webpage_url"),
+        "is_playlist": info.get("_type") == "playlist",
+    }
+
+
+def extract(
+    url: str,
+    out_dir: str | pathlib.Path = ".",
+    fmt: str = "m4a",
+    *,
+    cookies: str | None = None,
+    naming: str = DEFAULT_NAMING,
+    limit_rate: int | str | None = None,
+    rate_limit: bool = True,
+    skip_existing: bool = False,
+    safe_names: bool = False,
+) -> Extraction:
+    """Download one audio track and return where it landed.
+
+    ``fmt="m4a"`` keeps the original AAC stream (no re-encode); other formats
+    are transcoded by ffmpeg. ``skip_existing`` costs one extra metadata
+    request but leaves an already-downloaded file untouched.
+    """
+    if fmt not in FORMATS:
+        raise ExtractError(
+            "bad-format", f"unsupported format {fmt!r}; choose one of {', '.join(FORMATS)}"
+        )
+
+    rate = parse_rate(limit_rate) if limit_rate else None
+    url = normalize_url(url)
+    out = pathlib.Path(out_dir).expanduser().resolve()
+    out.mkdir(parents=True, exist_ok=True)
+
+    common = _common_options(cookies=cookies, naming=naming, safe_names=safe_names)
+    options = _download_options(
+        out, fmt, common, limit_rate=rate, rate_limit=rate_limit
+    )
+
+    if skip_existing:
+        planned, planned_info = _planned(url, options)
+        existing = _existing_file(planned)
+        if existing is not None:
+            return Extraction(
+                file=existing,
+                skipped=True,
+                title=planned_info.get("title"),
+                duration=planned_info.get("duration"),
+            )
+
+    try:
+        with _open(options) as ydl:
+            info = _info_of(ydl.extract_info(url, download=True))
+            fallback = pathlib.Path(ydl.prepare_filename(info))
+    except ExtractError:
+        raise
+    except yt_dlp.utils.DownloadError as exc:
+        raise classify(exc) from exc
+    except yt_dlp.utils.YoutubeDLError as exc:
+        raise classify(exc) from exc
+
+    final = _final_path(info, fallback)
+    return Extraction(
+        file=final,
+        title=info.get("title"),
+        duration=info.get("duration"),
+    )
+
+
+def _planned(url: str, options: dict) -> tuple[pathlib.Path, dict]:
+    """Recreate the exact path yt-dlp will write, without downloading.
+
+    The download options are reused so ``paths`` and ``outtmpl`` resolve the
+    same way they will during the real download.
+    """
+    probe_options = dict(options)
+    probe_options["skip_download"] = True
+    try:
+        with _open(probe_options) as ydl:
+            info = _info_of(ydl.extract_info(url, download=False))
+            return pathlib.Path(ydl.prepare_filename(info)), info
+    except ExtractError:
+        raise
+    except yt_dlp.utils.YoutubeDLError as exc:
+        raise classify(exc) from exc
+
+
+def _existing_file(planned: pathlib.Path) -> pathlib.Path | None:
+    if planned.exists():
+        return planned
+    for candidate in sorted(planned.parent.glob(planned.stem + ".*")):
+        if candidate.is_file() and candidate.suffix not in {".part", ".ytdl"}:
+            return candidate
+    return None
+
+
+def _final_path(info: dict, fallback: pathlib.Path) -> pathlib.Path:
+    """Post-processors rename the file, so trust ``requested_downloads`` first."""
+    downloads = info.get("requested_downloads") or []
+    for entry in downloads:
+        path = entry.get("filepath") if isinstance(entry, dict) else None
+        if path and pathlib.Path(path).exists():
+            return pathlib.Path(path)
+    if fallback.exists():
+        return fallback
+    for candidate in sorted(fallback.parent.glob(fallback.stem + ".*")):
+        if candidate.is_file() and candidate.suffix not in {".part", ".ytdl"}:
+            return candidate
+    raise ExtractError(
+        "missing-output",
+        f"the download finished but no audio file was found next to {fallback}",
+    )

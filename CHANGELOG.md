@@ -1,0 +1,19 @@
+# Changelog
+
+所有值得注意的改动都记在这里。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
+
+## [Unreleased]
+
+## [0.1.0] - 2026-12-11
+
+### Added
+
+- `bili-audio <url|BV>`：把 B 站视频音轨保存为 m4a / mp3 / opus / wav。
+- 内置 ffmpeg（来自 imageio-ffmpeg），无需用户单独安装。
+- `m4a` 走无损封装，不重新编码；其他格式由 ffmpeg 转码。
+- 稳定错误码与退出码：`bad-format` / `unavailable` / `auth-required` / `rate-limited` / `network` / `missing-output`。
+- `--dry-run` 只读元信息、`--json` 结构化输出、`--skip-existing` 跳过已下载、`--limit-rate` 限速。
+- 默认礼貌限速（每次请求间隔 1 秒），可用 `--no-rate-limit` 关闭。
+- `--cookies` 支持用户自己的 cookies.txt（用于高码率音频）。
+- 离线测试（假的 yt-dlp，不联网）+ 可选的真实网络测试（`BILI_AUDIO_LIVE=1`）。
+- GitHub Actions：Windows / Ubuntu × Python 3.10 / 3.12 / 3.13。

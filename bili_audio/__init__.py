@@ -1,0 +1,26 @@
+"""Extract the audio track of a Bilibili video, with ffmpeg bundled."""
+
+from .core import (
+    DEFAULT_NAMING,
+    FORMATS,
+    Extraction,
+    extract,
+    normalize_url,
+    parse_rate,
+    probe,
+)
+from .errors import ExtractError
+
+__version__ = "0.1.0"
+
+__all__ = [
+    "DEFAULT_NAMING",
+    "FORMATS",
+    "ExtractError",
+    "Extraction",
+    "__version__",
+    "extract",
+    "normalize_url",
+    "parse_rate",
+    "probe",
+]
