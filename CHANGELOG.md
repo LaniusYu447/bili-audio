@@ -17,3 +17,11 @@
 - `--cookies` 支持用户自己的 cookies.txt（用于高码率音频）。
 - 离线测试（假的 yt-dlp，不联网）+ 可选的真实网络测试（`BILI_AUDIO_LIVE=1`）。
 - GitHub Actions：Windows / Ubuntu × Python 3.10 / 3.12 / 3.13。
+- `docs/CODE-TOUR.md` 代码导读，`PUBLISH.md` 发布步骤。
+- `publish.yml`：发布 Release 时自动构建、校验、上传 PyPI（Trusted Publishing）。
+
+### Fixed
+
+- 裸 BV 号 / av 号 / 缺 `https://` 的域名会被补成合法链接（此前 yt-dlp 报 `is not a valid URL`）。
+- `--safe-names` 改用 Windows 文件名规则，保留中文标题（此前会把中文清成 `_`）。
+- 「视频已删除 / 地区限制」现在归类为 `unavailable`（退出码 3），此前落入 `unknown`。

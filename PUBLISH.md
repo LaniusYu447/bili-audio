@@ -80,30 +80,8 @@ git push origin v0.1.0
 **推荐用 Trusted Publishing（不用存 token）：**
 
 1. PyPI → **Your projects → Publishing** → 添加 GitHub 发布者，填 owner / 仓库名 / workflow 名 `publish.yml` / environment `pypi`
-2. 在仓库里加 `.github/workflows/publish.yml`：
-
-```yaml
-name: publish
-on:
-  release:
-    types: [published]
-jobs:
-  pypi:
-    runs-on: ubuntu-latest
-    environment: pypi
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install build
-      - run: python -m build
-      - uses: pypa/gh-action-pypi-publish@release/v1
-```
-
-3. 之后每次发布 Release，包会自动上传。
+2. 仓库里已经放好 `.github/workflows/publish.yml`，它会：构建 → `twine check` → 在干净环境里装一遍 wheel 验证 → 用 OIDC 上传，不需要任何 secret
+3. 之后每次在 GitHub 发布 Release，包会自动上传
 
 **或者手动上传（简单但每次要输 token）：**
 
