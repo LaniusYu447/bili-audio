@@ -15,11 +15,12 @@ Accepts a BV id, an av number, or a full URL.
 ## Install
 
 ```bash
-pip install bili-audio                                          # PyPI
-pip install "git+https://github.com/LaniusYu447/bili-audio.git" # or from the repo
+pip install "git+https://github.com/LaniusYu447/bili-audio.git"
 ```
 
-Requires Python 3.10+.
+Requires Python 3.10+. Prebuilt wheels are attached to
+[Releases](https://github.com/LaniusYu447/bili-audio/releases); once the PyPI
+release is live, `pip install bili-audio` works too.
 
 ## Usage
 

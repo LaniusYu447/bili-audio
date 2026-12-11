@@ -97,7 +97,8 @@ pipx install "git+https://github.com/LaniusYu447/bili-audio.git"
 **用 Trusted Publishing（不用存 token）：**
 
 1. PyPI → **Your projects → Publishing** → 添加 GitHub 发布者：owner `LaniusYu447`、repository `bili-audio`、workflow `publish.yml`、environment `pypi`
-2. 仓库里已经放好 `.github/workflows/publish.yml`：构建 → `twine check` → 干净环境装一遍 wheel 验证 → OIDC 上传，不需要任何 secret
+2. 仓库里已经放好 `.github/workflows/publish.yml`，但它现在是**手动触发**：Actions 页面选 `publish` → Run workflow。
+   等 PyPI 配好并第一次上传成功后，把该文件 `on:` 下面的 `workflow_dispatch:` 改成同时包含 `release: types: [published]`，即可每次发版自动上传。
 3. 之后每次发布 Release，`release` 和 `publish` 会各跑一遍
 
 ⚠️ **在 PyPI 配好之前先别发布 Release**，否则 `publish` 会红（`release` 那个不受影响）。

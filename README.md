@@ -12,11 +12,12 @@ bili-audio BV1nrCizAE1Z
 ## 安装
 
 ```bash
-pip install bili-audio                                             # PyPI
-pip install "git+https://github.com/LaniusYu447/bili-audio.git"    # 或直接从仓库
+pip install "git+https://github.com/LaniusYu447/bili-audio.git"
 ```
 
-需要 Python 3.10+。开发用：`pip install -e ".[dev]"`。
+需要 Python 3.10+。也可以从 [Releases](https://github.com/LaniusYu447/bili-audio/releases) 下载 wheel 直接安装；PyPI 版本发布后，`pip install bili-audio` 同样可用。
+
+开发用：`pip install -e ".[dev]"`。
 
 ## 用法
 
