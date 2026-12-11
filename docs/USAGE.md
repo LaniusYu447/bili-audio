@@ -1,0 +1,97 @@
+# 用法详解
+
+README 只放最常用的几条，这里放全部。
+
+## 全部参数
+
+| 参数 | 说明 |
+|---|---|
+| `url` | 视频链接、BV 号（`BV1nrCizAE1Z`）、av 号（`av170001`），都行；缺 `https://` 的域名会自动补 |
+| `-o, --out` | 输出目录，默认当前目录 |
+| `-f, --format` | `m4a`（默认，原始 AAC 不重编码）/ `mp3` / `opus` / `wav` |
+| `--cookies` | 浏览器导出的 cookies.txt，用于高码率音频 |
+| `--naming` | yt-dlp 命名模板，默认 `%(title)s [%(id)s]` |
+| `--limit-rate` | 限速，如 `2M`、`500k` |
+| `--no-rate-limit` | 关掉默认的每次请求间隔 1 秒 |
+| `--skip-existing` | 已下载过就跳过（会多一次元信息请求） |
+| `--safe-names` | 按 Windows 规则清理文件名（去非法字符，**保留中文**） |
+| `--dry-run` | 只读元信息，不下载 |
+| `--json` | 结构化输出，方便脚本调用 |
+| `--version` | 版本号 |
+
+也可以当模块跑：`python -m bili_audio BV1nrCizAE1Z`。
+
+## `--json` 输出
+
+成功（stdout）：
+
+```json
+{"ok": true, "file": "D:\\music\\标题 [BV1nrCizAE1Z].m4a", "bytes": 2839767, "skipped": false, "title": "标题", "duration": 119.967}
+```
+
+失败（stderr，退出码非 0）：
+
+```json
+{"ok": false, "code": "unavailable", "message": "ERROR: [BiliBili] ...: This video may be deleted or geo-restricted."}
+```
+
+## 退出码
+
+| 码 | 含义 | 常见原因 |
+|---|---|---|
+| 0 | 成功 | |
+| 2 | 参数错误 | 格式不支持、限速值写错 |
+| 3 | 内容不可用 | 视频已删除、地区限制、稿件不可见 |
+| 4 | 需要登录 | 大会员、私密视频、需要 cookie |
+| 5 | 被限流 | 请求太快触发风控（HTTP 412/429） |
+| 6 | 网络问题 | 超时、连接中断 |
+| 7 | 下载了但没找到文件 | 极少见，通常与磁盘权限有关 |
+| 1 | 其他 | 未分类错误 |
+
+## 高音质（需要登录）
+
+不登录时 B 站只给 64k / 132k 的音频流。
+
+1. 用浏览器插件（如 “Get cookies.txt LOCALLY”）导出 Netscape 格式的 `cookies.txt`；
+2. `bili-audio BV1nrCizAE1Z --cookies ./cookies.txt`
+
+cookie 等价于登录凭证：不要提交到 Git（`.gitignore` 已排除 `cookies.txt`），不要发给别人。本项目不收集、不上传任何数据。
+
+## 命名模板
+
+用的是 yt-dlp 的模板语法，常用字段：
+
+| 字段 | 含义 |
+|---|---|
+| `%(title)s` | 视频标题 |
+| `%(id)s` | BV 号 |
+| `%(uploader)s` | UP 主 |
+| `%(duration)s` | 秒数 |
+| `%(upload_date)s` | 上传日期 `YYYYMMDD` |
+
+```bash
+# 按 UP 主分文件夹，文件名带日期
+bili-audio BV1nrCizAE1Z --naming "%(uploader)s/%(upload_date)s %(title)s [%(id)s]"
+```
+
+## 实测结果
+
+2026-12-11，Windows 11 / Python 3.15.2 / yt-dlp 2026.12.06，**未使用 cookies**：
+
+| 输入 | 命令 | 产出 |
+|---|---|---|
+| `BV16PCiztEJM`（110 秒） | `-f mp3` | 4.2 MB，320 kbps / 44.1 kHz，已写入 title、artist |
+| `BV1nrCizAE1Z`（120 秒） | 默认 `m4a` | 2.8 MB，原始 AAC，未重编码 |
+| `BV1saCezhEDj`（70 秒） | `--safe-names` | 中文标题保留，`我剪了个指甲… .m4a` |
+
+数据会随 yt-dlp 和 B 站接口变化；上面的日期就是给读者打折用的。
+
+## 已知限制
+
+- **不下载视频**，只取音轨。
+- **多 P / 合集**：默认只取第一 P；批量下载计划在 v0.2。
+- **大会员 / 付费内容**：不提供任何绕过能力。
+- **地区限制**：和网页端一样受限，不处理代理。
+- **其他站点**：技术上能用（yt-dlp 支持），但只保证 B 站，不在承诺范围。
+- **平台**：作者只在 Windows + Python 3.15 实测；macOS / Linux 由 CI（Ubuntu）覆盖。
+- **接口会变**：B 站改接口后升级即可：`pip install -U bili-audio`。

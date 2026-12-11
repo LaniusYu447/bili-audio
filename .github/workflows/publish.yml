@@ -1,0 +1,54 @@
+name: publish
+
+# Uploads the package to PyPI when a GitHub Release is published.
+#
+# Requires Trusted Publishing on PyPI for this repository:
+#   owner: LaniusYu447   repository: bili-audio
+#   workflow: publish.yml   environment: pypi
+#
+# This workflow is independent from release.yml: if you never configure PyPI,
+# only release.yml runs and the release assets are still produced.
+on:
+  release:
+    types: [published]
+
+jobs:
+  build:
+    name: build and verify
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install tooling
+        run: python -m pip install --upgrade pip build twine
+      - name: Build
+        run: python -m build
+      - name: Check metadata
+        run: twine check dist/*
+      - name: Verify the wheel installs
+        run: |
+          python -m venv check
+          check/bin/python -m pip install --quiet dist/*.whl
+          check/bin/bili-audio --version
+      - uses: actions/upload-artifact@v4
+        with:
+          name: dist
+          path: dist/
+
+  pypi:
+    name: upload to PyPI
+    needs: build
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: dist
+          path: dist/
+      - uses: pypa/gh-action-pypi-publish@release/v1
+        with:
+          packages-dir: dist/

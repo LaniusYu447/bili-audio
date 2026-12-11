@@ -73,63 +73,34 @@ git push origin v0.1.0
 
 看到绿色对勾就说明别人 clone 下来也能跑通。
 
-## 6.5 只发 GitHub、不上 PyPI？完全可以
+## 6.5 不发 PyPI 也能用（只发 GitHub）
 
-**本项目的默认方案就是只发 GitHub。** `.github/workflows/release.yml` 会在你发布 Release 时自动构建 sdist + wheel，并把它们挂到 Release 页面。不需要注册 PyPI，不需要任何 token。
+`.github/workflows/release.yml` 会在发布 Release 时构建 sdist + wheel 并挂到 Release 页面；`.github/workflows/publish.yml` 负责上传 PyPI。**两个工作流互相独立**——不配 PyPI 也能只发 GitHub，Release 资产照样生成。
 
-别人怎么装（把这三种方式写进 README）：
+别人怎么装：
 
 ```bash
-# 1) 直接装 Release 里的 wheel —— 最简单，不需要 git
+# 直接装 Release 里的 wheel —— 不需要 git
 pip install https://github.com/LaniusYu447/bili-audio/releases/download/v0.1.0/bili_audio-0.1.0-py3-none-any.whl
 
-# 2) 直接从仓库装 —— 需要本机有 git
+# 直接从仓库装 —— 需要本机有 git
 pip install "git+https://github.com/LaniusYu447/bili-audio.git"
-
-# 3) pipx —— 隔离环境，推荐用来装命令行工具
 pipx install "git+https://github.com/LaniusYu447/bili-audio.git"
 ```
 
-代价（想清楚就够了，不是必须解决的问题）：
+没有 PyPI 的代价：用户不能用 `pip install bili-audio`、搜不到、`git+https` 要拉整个仓库、部分公司网络会禁用。所以本项目**两边都发**。
 
-| 没有 PyPI 的代价 | 影响 |
-|---|---|
-| 不能用 `pip install bili-audio` | 用户得贴长 URL，或者装 git |
-| 不会被 PyPI 搜索到 | 少了一部分自然流量 |
-| `git+https` 方式要拉整个仓库 | 比装 wheel 慢 |
-| 部分公司网络禁用 `git+https` | 只能下载 wheel 手动装 |
+## 7. 发布到 PyPI
 
-**建议**：v0.1.0 先只发 GitHub，等真有人问「能不能 pip install」再花 20 分钟补 PyPI。唯一要留意的是名字先到先得——见下一节。
+前置：注册 <https://pypi.org>，顺手把名字占了（`bili-audio` 在 2026-12-11 还是空的，先到先得）。
 
-## 7.（可选）发布到 PyPI
+**用 Trusted Publishing（不用存 token）：**
 
-前置：注册 <https://pypi.org>。**顺手把名字占了**：`bili-audio` 在 2026-12-11 还是空的，先到先得。
+1. PyPI → **Your projects → Publishing** → 添加 GitHub 发布者：owner `LaniusYu447`、repository `bili-audio`、workflow `publish.yml`、environment `pypi`
+2. 仓库里已经放好 `.github/workflows/publish.yml`：构建 → `twine check` → 干净环境装一遍 wheel 验证 → OIDC 上传，不需要任何 secret
+3. 之后每次发布 Release，`release` 和 `publish` 会各跑一遍
 
-**推荐用 Trusted Publishing（不用存 token）：**
-
-1. PyPI → **Your projects → Publishing** → 添加 GitHub 发布者，填 owner `LaniusYu447`、repository `bili-audio`、workflow 名 `publish.yml`、environment `pypi`
-2. 新建 `.github/workflows/publish.yml`（本仓库默认**没有**这个文件，需要上 PyPI 时再加）：
-
-```yaml
-name: publish
-on:
-  release:
-    types: [published]
-jobs:
-  pypi:
-    runs-on: ubuntu-latest
-    environment: pypi
-    permissions:
-      id-token: write
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-python@v5
-        with:
-          python-version: "3.12"
-      - run: pip install build
-      - run: python -m build
-      - uses: pypa/gh-action-pypi-publish@release/v1
-```
+⚠️ **在 PyPI 配好之前先别发布 Release**，否则 `publish` 会红（`release` 那个不受影响）。
 
 3. 之后每次发布 Release，包会自动上传。
 

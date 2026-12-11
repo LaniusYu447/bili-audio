@@ -42,8 +42,6 @@ BILI_AUDIO_LIVE=1 pytest -m live -q
 
 ## 发版（维护者）
 
-本项目只发 GitHub，不打 PyPI：
-
 ```bash
 # 1. 更新 CHANGELOG 与 bili_audio/__init__.py 的 __version__
 # 2. 打 tag
@@ -51,9 +49,12 @@ git tag -a v0.1.0 && git push origin v0.1.0
 # 3. 网页上发布 Release
 ```
 
-发布 Release 后 `.github/workflows/release.yml` 会自动构建 sdist + wheel、`twine check`、在干净环境里装一遍 wheel 验证，并把两个文件挂到 Release 页面。
+发布 Release 后两个工作流会各自跑：
 
-如果想改成同时发 PyPI，见 `PUBLISH.md` 第 7 节。
+- `release.yml`：构建 sdist + wheel、`twine check`、在干净环境装一遍 wheel 验证，并把两个文件挂到 Release 页面；
+- `publish.yml`：把同样的文件上传 PyPI（需要先在 PyPI 配置 Trusted Publishing，见 `PUBLISH.md` 第 7 节）。
+
+不想发 PyPI 就把 `publish.yml` 删掉，`release.yml` 照样工作。
 
 ## PR 检查清单
 
