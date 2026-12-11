@@ -14,7 +14,9 @@ from bili_audio import core
 
 pytestmark = pytest.mark.live
 
-BV = os.environ.get("BILI_AUDIO_BV", "BV1xx411c7mD")
+# A short public video (~70s) so the live test stays fast. Override with
+# BILI_AUDIO_BV when it disappears.
+BV = os.environ.get("BILI_AUDIO_BV", "BV1saCezhEDj")
 
 
 @pytest.mark.skipif(
