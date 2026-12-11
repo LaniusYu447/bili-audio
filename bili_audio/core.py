@@ -107,8 +107,10 @@ def _common_options(
     if cookies:
         options["cookiefile"] = cookies
     if safe_names:
+        # Windows rules only: strip illegal characters and reserved names but
+        # keep the Unicode title. `restrictfilenames` would turn a Chinese
+        # title into "_", which is worse than useless here.
         options["windowsfilenames"] = True
-        options["restrictfilenames"] = True
     return options
 
 

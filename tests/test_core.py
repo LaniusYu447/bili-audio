@@ -95,6 +95,17 @@ def test_download_options_wire_ffmpeg_and_postprocessors(
     assert options["postprocessors"][0]["preferredquality"] == "320"
 
 
+def test_safe_names_keeps_unicode_but_applies_windows_rules(
+    fake, tmp_path: pathlib.Path
+) -> None:
+    core.extract("BV1xx411c7mD", tmp_path, safe_names=True)
+
+    options = fake.last_options
+    assert options["windowsfilenames"] is True
+    # ASCII-only mode would rename a Chinese title to "_", so it must stay off.
+    assert "restrictfilenames" not in options
+
+
 def test_skip_existing_returns_existing_file(fake, tmp_path: pathlib.Path) -> None:
     first = core.extract("BV1xx411c7mD", tmp_path)
     second = core.extract("BV1xx411c7mD", tmp_path, skip_existing=True)
@@ -131,6 +142,7 @@ def test_falls_back_to_glob_when_yt_dlp_renames(
     ("message", "code"),
     [
         ("ERROR: This video is unavailable", "unavailable"),
+        ("This video may be deleted or geo-restricted", "unavailable"),
         # yt-dlp words a private video as "sign in if you've been granted
         # access", and the fix really is a cookie, so it maps to auth.
         ("ERROR: Private video. Sign in if you've been granted access", "auth-required"),

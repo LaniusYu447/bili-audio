@@ -62,7 +62,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser.add_argument(
         "--safe-names",
         action="store_true",
-        help="只使用 ASCII 安全文件名（跨平台/长路径更稳）。",
+        help="按 Windows 规则清理文件名（去掉非法字符、保留中文）。",
     )
     parser.add_argument(
         "--dry-run", action="store_true", help="只读取并打印元信息，不下载。"
