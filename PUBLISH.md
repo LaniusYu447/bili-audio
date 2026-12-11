@@ -63,6 +63,8 @@ git push origin v0.1.0
 
 然后到仓库的 **Releases → Draft a new release**，选择 `v0.1.0`，标题写 `0.1.0`，把 `CHANGELOG.md` 里 0.1.0 那一段粘进说明，点 **Publish release**。
 
+> 也可以完全不开网页：`release.yml` 也会在**推送 tag 时**自动创建 Release（标题 = tag 名，说明自动生成）并把 wheel/sdist 挂上去。只是自动生成的说明比较模板化，想要你手写的 CHANGELOG 就还是走上面的网页流程，或者事后编辑 Release 说明。
+
 ## 6. 确认 CI 通过
 
 推送后打开仓库的 **Actions** 标签页，`ci` 工作流会自动跑：

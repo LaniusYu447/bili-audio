@@ -3,14 +3,18 @@ name: release
 # Builds the sdist + wheel and attaches them to the GitHub Release.
 # No PyPI account and no secret are needed: everything stays on GitHub.
 #
+# Triggered by:
+#   - publishing a Release in the web UI
+#   - pushing a v* tag (the job creates the Release itself with GITHUB_TOKEN)
+#   - manual run
+#
 # Users can then install straight from the release asset:
 #   pip install https://github.com/LaniusYu447/bili-audio/releases/download/v0.1.0/bili_audio-0.1.0-py3-none-any.whl
-#
-# Want `pip install bili-audio` instead? See PUBLISH.md and add PyPI
-# Trusted Publishing.
 on:
   release:
     types: [published]
+  push:
+    tags: ["v*"]
   workflow_dispatch:
 
 jobs:
@@ -35,8 +39,19 @@ jobs:
           python -m venv check
           check/bin/python -m pip install --quiet dist/*.whl
           check/bin/bili-audio --version
-      - name: Attach to the release
-        if: github.event_name == 'release'
+
+      # A tag push has no Release yet, so create one from the tag.
+      - name: Ensure the release exists
+        if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view "$GITHUB_REF_NAME" >/dev/null 2>&1 ||
+            gh release create "$GITHUB_REF_NAME" \
+              --title "$GITHUB_REF_NAME" \
+              --generate-notes
+
+      - name: Attach artifacts to the release
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release upload "${GITHUB_REF_NAME}" dist/* --clobber
