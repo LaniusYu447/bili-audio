@@ -35,7 +35,7 @@ pipx install bili-audio
 从源码安装：
 
 ```bash
-git clone https://github.com/OWNER/bili-audio.git
+git clone https://github.com/LaniusYu447/bili-audio.git
 cd bili-audio
 python -m venv .venv
 # Windows
@@ -153,6 +153,8 @@ bili_audio/
 tests/
   conftest.py # 假的 yt-dlp，测试永远不联网
 ```
+
+第一次读代码，建议先看 [docs/CODE-TOUR.md](docs/CODE-TOUR.md)：里面讲了每个函数干什么、三处看起来怪但必须那样的写法，以及「想改点什么从哪下手」。
 
 设计原则：`core.py` 不打印、不 `sys.exit`、不读命令行。CLI 只是调用者之一。
 

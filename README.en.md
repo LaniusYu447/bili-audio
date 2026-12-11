@@ -8,7 +8,7 @@ bili-audio BV1xx411c7mD
 # -> ./some title [BV1xx411c7mD].m4a
 ```
 
-[中文文档](README.md) · [Issues](https://github.com/OWNER/bili-audio/issues)
+[中文文档](README.md) · [Issues](https://github.com/LaniusYu447/bili-audio/issues)
 
 ## Why not just `yt-dlp -x`?
 

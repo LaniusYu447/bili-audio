@@ -39,17 +39,16 @@ git push -u origin main
 
 如果弹出登录窗口，用浏览器授权即可（推荐装 GitHub Desktop 或配置 SSH，免去每次输密码）。
 
-## 4. 把占位符换成你的信息
+## 4. 检查链接里的用户名
 
-仓库里有两处 `OWNER` 占位符，推送前后都可以改，改完再提交一次：
+本项目已经把 `LaniusYu447` 填进了 `pyproject.toml`、README、CONTRIBUTING，正常情况下不用改。
 
-- `pyproject.toml` 里的 `[project.urls]`
-- `README.md`、`README.en.md` 里的 issues 链接
+只有在你**改过仓库 Owner 或把仓库改名**时才需要整体替换（把上面的新名字换进去）：
 
-```bash
+```powershell
 # 全局替换（Windows PowerShell）
 (Get-ChildItem -Recurse -File -Include *.md,*.toml | ForEach-Object {
-    (Get-Content $_ -Raw) -replace 'OWNER', '你的用户名' | Set-Content $_
+    (Get-Content $_ -Raw) -replace 'LaniusYu447', '新的用户名' | Set-Content $_
 })
 git commit -am "docs: point links at the real repository"
 git push

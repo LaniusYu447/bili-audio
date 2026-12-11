@@ -3,7 +3,7 @@
 ## 环境
 
 ```bash
-git clone https://github.com/OWNER/bili-audio.git
+git clone https://github.com/LaniusYu447/bili-audio.git
 cd bili-audio
 python -m venv .venv
 # Windows: .venv\Scripts\activate
