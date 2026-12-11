@@ -95,6 +95,18 @@ def test_download_options_wire_ffmpeg_and_postprocessors(
     assert options["postprocessors"][0]["preferredquality"] == "320"
 
 
+def test_hook_is_wired_into_yt_dlp_options(
+    fake, tmp_path: pathlib.Path
+) -> None:
+    seen: list[dict] = []
+
+    core.extract("BV1xx411c7mD", tmp_path, hook=seen.append)
+
+    options = fake.last_options
+    assert options["progress_hooks"] == [seen.append]
+    assert options["postprocessor_hooks"] == [seen.append]
+
+
 def test_safe_names_keeps_unicode_but_applies_windows_rules(
     fake, tmp_path: pathlib.Path
 ) -> None:

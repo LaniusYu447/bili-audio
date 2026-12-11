@@ -13,6 +13,7 @@ from __future__ import annotations
 import dataclasses
 import pathlib
 import re
+from collections.abc import Callable
 
 import yt_dlp
 from imageio_ffmpeg import get_ffmpeg_exe
@@ -121,6 +122,7 @@ def _download_options(
     *,
     limit_rate: int | None,
     rate_limit: bool,
+    hook: Callable[[dict], None] | None = None,
 ) -> dict:
     options = dict(common)
     options.update(
@@ -144,6 +146,9 @@ def _download_options(
     if rate_limit:
         options["sleep_interval"] = 1
         options["max_sleep_interval"] = 3
+    if hook is not None:
+        options["progress_hooks"] = [hook]
+        options["postprocessor_hooks"] = [hook]
     return options
 
 
@@ -200,12 +205,14 @@ def extract(
     rate_limit: bool = True,
     skip_existing: bool = False,
     safe_names: bool = False,
+    hook: Callable[[dict], None] | None = None,
 ) -> Extraction:
     """Download one audio track and return where it landed.
 
     ``fmt="m4a"`` keeps the original AAC stream (no re-encode); other formats
     are transcoded by ffmpeg. ``skip_existing`` costs one extra metadata
-    request but leaves an already-downloaded file untouched.
+    request but leaves an already-downloaded file untouched. ``hook`` receives
+    yt-dlp progress and post-processor dictionaries; it must not raise.
     """
     if fmt not in FORMATS:
         raise ExtractError(
@@ -219,7 +226,7 @@ def extract(
 
     common = _common_options(cookies=cookies, naming=naming, safe_names=safe_names)
     options = _download_options(
-        out, fmt, common, limit_rate=rate, rate_limit=rate_limit
+        out, fmt, common, limit_rate=rate, rate_limit=rate_limit, hook=hook
     )
 
     if skip_existing:

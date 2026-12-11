@@ -1,5 +1,6 @@
 from __future__ import annotations
 
+import io
 import json
 from pathlib import Path
 
@@ -59,6 +60,40 @@ def test_error_code_maps_to_exit_code(
 
     assert cli.main(["BV1xx411c7mD"]) == 4
     assert "auth-required" in capsys.readouterr().err
+
+
+def test_quiet_prints_only_the_path(
+    monkeypatch: pytest.MonkeyPatch, capsys, tmp_path: Path
+) -> None:
+    file = tmp_path / "a.m4a"
+    file.write_bytes(b"1")
+    monkeypatch.setattr(cli, "extract", lambda *a, **kw: Extraction(file=file))
+
+    assert cli.main(["-q", "BV1xx411c7mD"]) == 0
+    assert capsys.readouterr().out.strip() == str(file)
+
+
+def test_pretty_saved_card(tmp_path: Path) -> None:
+    file = tmp_path / "a.mp3"
+    file.write_bytes(b"x" * 2048)
+    stream = io.StringIO()
+
+    cli.Pretty(stream=stream).saved(Extraction(file=file, title="t", duration=70))
+
+    out = stream.getvalue()
+    assert "已保存" in out
+    assert str(file) in out
+    assert "1:10" in out
+
+
+def test_pretty_failure_names_the_code() -> None:
+    stream = io.StringIO()
+
+    cli.Pretty(stream=stream).failure(ExtractError("auth-required", "需要登录"))
+
+    out = stream.getvalue()
+    assert "(auth-required)" in out
+    assert "大会员" in out
 
 
 def test_missing_url_exits_two() -> None:
