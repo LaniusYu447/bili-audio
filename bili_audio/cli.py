@@ -5,6 +5,10 @@ Three output modes:
 * ``--json``  machine readable, one JSON object on stdout;
 * ``-q``      only the saved path on stdout (also the default when piped);
 * default     human friendly: header, live progress, result card on stderr.
+
+Running without arguments prints a short welcome screen instead of an
+argparse error, because the most common way to start this tool is a
+double-click on a launcher.
 """
 
 from __future__ import annotations
@@ -58,20 +62,49 @@ class Pretty:
         self.stream = stream or sys.stderr
         self.style = Style(color_enabled(self.stream))
         self.line_open = False
+        self.parsing_open = False
         self.title_shown = False
         self.download_done = False
         self.post_started = False
+
+    # -- openings -------------------------------------------------------
 
     def header(self) -> None:
         name = self.style("bili-audio", "bold", "cyan")
         version = self.style(__version__, "gray")
         self.stream.write(f"\n  {name} {version}\n\n")
 
+    def parsing(self) -> None:
+        dim = self.style("正在解析链接…", "gray")
+        self.stream.write(f"  {self.style('·', 'gray')} {dim}")
+        self.stream.flush()
+        self.parsing_open = True
+
+    def welcome(self) -> None:
+        s = self.style
+        write = self.stream.write
+        write(f"\n  {s('bili-audio', 'bold', 'cyan')} {s(__version__, 'gray')}\n")
+        write(f"  {s('把 B 站视频里的声音存成本地音频', 'gray')}\n\n")
+        write(f"  {s('用法', 'bold')}\n")
+        write("    bili-audio <链接或 BV 号> [选项]\n\n")
+        write(f"  {s('例子', 'bold')}\n")
+        write(f"    bili-audio BV1saCezhEDj              {s('默认 m4a，不重编码', 'gray')}\n")
+        write(f"    bili-audio BV1saCezhEDj -f mp3       {s('转成 mp3', 'gray')}\n")
+        write(f"    bili-audio BV1saCezhEDj -o D:\\音乐    {s('存到指定文件夹', 'gray')}\n\n")
+        write(f"  {s('不想敲命令？', 'bold')}双击桌面上的「下载B站音频」，"
+              f"它会读取剪贴板里的链接。\n\n")
+        write(f"  {s('全部选项：bili-audio --help', 'gray')}\n\n")
+
+    # -- yt-dlp hooks ---------------------------------------------------
+
     def hook(self, info: dict) -> None:
         """Receives yt-dlp progress / post-processor dictionaries."""
         if not self.title_shown:
             title = (info.get("info_dict") or {}).get("title") or info.get("title")
             if title:
+                if self.parsing_open:
+                    self.stream.write("\r" + " " * 72 + "\r")
+                    self.parsing_open = False
                 self.stream.write(f"  {self.style('·', 'gray')} {self.style(title, 'bold')}\n")
                 self.title_shown = True
 
@@ -115,6 +148,8 @@ class Pretty:
             self.stream.flush()
             self.line_open = False
 
+    # -- endings --------------------------------------------------------
+
     def saved(self, result: Extraction) -> None:
         self._end_line()
         size = human_bytes(result.size)
@@ -142,37 +177,64 @@ class Pretty:
 def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="bili-audio",
+        add_help=False,
         description="把 B 站视频的音轨保存成本地音频文件（ffmpeg 已内置）。",
-        epilog="示例：bili-audio BV1nrCizAE1Z -f mp3 -o D:\\音乐",
+        formatter_class=argparse.RawDescriptionHelpFormatter,
+        epilog=(
+            "示例:\n"
+            "  bili-audio BV1saCezhEDj            默认 m4a，不重新编码\n"
+            "  bili-audio BV1saCezhEDj -f mp3     转成 mp3\n"
+            "  bili-audio BV1saCezhEDj -o D:\\音乐  存到指定文件夹\n"
+            "  bili-audio BV1saCezhEDj --dry-run  只看信息，不下载\n"
+            "\n退出码:\n"
+            "  0 成功   2 参数错误   3 内容不可用   4 需要登录\n"
+            "  5 被限流  6 网络问题   7 找不到输出   1 其他\n"
+        ),
     )
-    parser.add_argument("url", help="视频链接、BV 号或 av 号。")
-    parser.add_argument("-o", "--out", default=".", help="输出目录，默认当前目录。")
+    # argparse ships English section titles; this tool speaks Chinese.
+    parser._positionals.title = "参数"
+    parser._optionals.title = "其他选项"
+    parser.add_argument("-h", "--help", action="help", help="显示帮助并退出。")
     parser.add_argument(
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+        help="显示版本号并退出。",
+    )
+    parser.add_argument("url", nargs="?", help="视频链接、BV 号或 av 号。")
+
+    common = parser.add_argument_group("常用")
+    common.add_argument("-o", "--out", default=".", help="输出目录，默认当前目录。")
+    common.add_argument(
         "-f",
         "--format",
         default="m4a",
         choices=FORMATS,
         help="m4a 保持原始音频不重编码（默认），其他格式由 ffmpeg 转码。",
     )
-    parser.add_argument("--cookies", help="浏览器导出的 cookies.txt，用于高码率。")
-    parser.add_argument(
+    common.add_argument("--dry-run", action="store_true", help="只读取信息，不下载。")
+
+    download = parser.add_argument_group("下载")
+    download.add_argument("--cookies", help="浏览器导出的 cookies.txt，用于高码率。")
+    download.add_argument(
         "--naming",
         default=DEFAULT_NAMING,
         help="yt-dlp 命名模板，例如 %%(uploader)s/%%(title)s。",
     )
-    parser.add_argument("--limit-rate", help="限速，如 2M / 500k。")
-    parser.add_argument(
+    download.add_argument("--limit-rate", help="限速，如 2M / 500k。")
+    download.add_argument(
         "--no-rate-limit", action="store_true", help="关闭默认的礼貌限速。"
     )
-    parser.add_argument("--skip-existing", action="store_true", help="已下载过就跳过。")
-    parser.add_argument(
+    download.add_argument("--skip-existing", action="store_true", help="已下载过就跳过。")
+    download.add_argument(
         "--safe-names", action="store_true", help="按 Windows 规则清理文件名（保留中文）。"
     )
-    parser.add_argument("--dry-run", action="store_true", help="只读取信息，不下载。")
-    parser.add_argument("--json", action="store_true", help="输出 JSON，方便脚本调用。")
-    parser.add_argument("-q", "--quiet", action="store_true", help="只输出保存的文件路径。")
-    parser.add_argument("--no-color", action="store_true", help="不使用颜色。")
-    parser.add_argument("--version", action="version", version=f"%(prog)s {__version__}")
+
+    output = parser.add_argument_group("输出")
+    output.add_argument("--json", action="store_true", help="输出 JSON，方便脚本调用。")
+    output.add_argument("-q", "--quiet", action="store_true", help="只输出保存的文件路径。")
+    output.add_argument("--no-color", action="store_true", help="不使用颜色。")
+
     return parser
 
 
@@ -182,18 +244,19 @@ def main(argv: Sequence[str] | None = None) -> int:
     if args.no_color:
         os.environ["NO_COLOR"] = "1"
 
+    if not args.url:
+        Pretty(stream=sys.stdout).welcome()
+        return 0
+
     if args.dry_run:
         return _dry_run(args)
 
-    if args.json or args.quiet:
-        return _plain(args)
-
-    # Pretty output only makes sense on a terminal; keep pipes scriptable.
-    if not sys.stdout.isatty():
+    if args.json or args.quiet or not sys.stdout.isatty():
         return _plain(args)
 
     ui = Pretty()
     ui.header()
+    ui.parsing()
     try:
         result = _run(args, ui.hook)
     except ExtractError as exc:
@@ -230,6 +293,7 @@ def _dry_run(args: argparse.Namespace) -> int:
     if args.json:
         print(json.dumps(info, ensure_ascii=False, indent=2))
         return 0
+
     title = info.get("title") or "(无标题)"
     bits = [human_duration(info.get("duration"))]
     if info.get("uploader"):

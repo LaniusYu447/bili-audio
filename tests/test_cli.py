@@ -96,7 +96,10 @@ def test_pretty_failure_names_the_code() -> None:
     assert "大会员" in out
 
 
-def test_missing_url_exits_two() -> None:
-    with pytest.raises(SystemExit) as caught:
-        cli.main([])
-    assert caught.value.code == 2
+def test_no_arguments_prints_a_welcome_screen(capsys) -> None:
+    assert cli.main([]) == 0
+
+    out = capsys.readouterr().out
+    assert "bili-audio" in out
+    assert "用法" in out
+    assert "下载B站音频" in out
