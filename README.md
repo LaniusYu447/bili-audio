@@ -2,6 +2,18 @@
 
 把 B 站视频里的**声音**单独存成一个音频文件（mp3 / m4a）。不用登录，不用另外装 ffmpeg。
 
+## 安装（Windows）
+
+1. 打开 [Releases](https://github.com/LaniusYu447/bili-audio/releases) 页面，下载最新的 `bili-audio-windows-setup.zip`；
+2. 解压到一个文件夹，双击里面的 **安装.bat**；
+3. 装完之后，**桌面上会出现这个图标**：
+
+![桌面上的「下载B站音频」图标](assets/shortcut.png)
+
+图标在桌面，程序本体放在 `%LOCALAPPDATA%\bili-audio`——那个文件夹别删就行，平时不用管。
+
+> 需要电脑上已有 Python 3.10 及以上。没有的话，安装程序会给你下载地址。
+
 ## 怎么用（三步）
 
 1. 在 B 站打开视频，按 `Ctrl + L` 选中地址栏，再按 `Ctrl + C` 复制链接；

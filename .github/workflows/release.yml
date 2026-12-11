@@ -40,6 +40,14 @@ jobs:
           check/bin/python -m pip install --quiet dist/*.whl
           check/bin/bili-audio --version
 
+      # Windows users get one zip: installer, icon and the wheel inside it.
+      - name: Build the Windows one-click setup
+        run: |
+          mkdir -p staging
+          cp packaging/windows/* staging/
+          cp dist/*.whl staging/
+          cd staging && zip -q -r "$GITHUB_WORKSPACE/dist/bili-audio-windows-setup.zip" .
+
       # A tag push has no Release yet, so create one from the tag.
       - name: Ensure the release exists
         if: github.event_name == 'push'

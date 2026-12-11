@@ -22,3 +22,4 @@ downloads/
 out_test/
 *.part
 *.ytdl
+packaging/windows/*.whl

@@ -4,6 +4,14 @@
 
 ## [Unreleased]
 
+## [0.3.0] - 2026-12-11
+
+### Added
+
+- Windows 一键安装包：下载 `bili-audio-windows-setup.zip`，双击「安装.bat」，桌面出现带图标的「下载B站音频」快捷方式。
+- 安装器会检查 Python、装好依赖、生成启动脚本，并在 `%LOCALAPPDATA%\bili-audio` 放图标与脚本。
+- 项目图标（`assets/icon.png`、`icon.ico`），README 增加「装好之后长什么样」。
+
 ## [0.2.0] - 2026-12-11
 
 ### Added
