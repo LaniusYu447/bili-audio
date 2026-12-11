@@ -24,12 +24,15 @@ other sites usually work but are not covered by any promise.
 
 ## Install
 
-Requires Python 3.10+.
+Requires Python 3.10+. **Not on PyPI yet — install from GitHub.**
 
 ```bash
-pip install bili-audio
-# or, isolated:
-pipx install bili-audio
+# straight from the release wheel (no git needed)
+pip install https://github.com/LaniusYu447/bili-audio/releases/download/v0.1.0/bili_audio-0.1.0-py3-none-any.whl
+
+# or from the repository
+pip install "git+https://github.com/LaniusYu447/bili-audio.git"
+pipx install "git+https://github.com/LaniusYu447/bili-audio.git"
 ```
 
 ## Usage

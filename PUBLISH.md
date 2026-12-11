@@ -73,15 +73,65 @@ git push origin v0.1.0
 
 看到绿色对勾就说明别人 clone 下来也能跑通。
 
-## 7. 发布到 PyPI（让别人能 `pip install`）
+## 6.5 只发 GitHub、不上 PyPI？完全可以
 
-前置：注册 <https://pypi.org> 账号。
+**本项目的默认方案就是只发 GitHub。** `.github/workflows/release.yml` 会在你发布 Release 时自动构建 sdist + wheel，并把它们挂到 Release 页面。不需要注册 PyPI，不需要任何 token。
+
+别人怎么装（把这三种方式写进 README）：
+
+```bash
+# 1) 直接装 Release 里的 wheel —— 最简单，不需要 git
+pip install https://github.com/LaniusYu447/bili-audio/releases/download/v0.1.0/bili_audio-0.1.0-py3-none-any.whl
+
+# 2) 直接从仓库装 —— 需要本机有 git
+pip install "git+https://github.com/LaniusYu447/bili-audio.git"
+
+# 3) pipx —— 隔离环境，推荐用来装命令行工具
+pipx install "git+https://github.com/LaniusYu447/bili-audio.git"
+```
+
+代价（想清楚就够了，不是必须解决的问题）：
+
+| 没有 PyPI 的代价 | 影响 |
+|---|---|
+| 不能用 `pip install bili-audio` | 用户得贴长 URL，或者装 git |
+| 不会被 PyPI 搜索到 | 少了一部分自然流量 |
+| `git+https` 方式要拉整个仓库 | 比装 wheel 慢 |
+| 部分公司网络禁用 `git+https` | 只能下载 wheel 手动装 |
+
+**建议**：v0.1.0 先只发 GitHub，等真有人问「能不能 pip install」再花 20 分钟补 PyPI。唯一要留意的是名字先到先得——见下一节。
+
+## 7.（可选）发布到 PyPI
+
+前置：注册 <https://pypi.org>。**顺手把名字占了**：`bili-audio` 在 2026-12-11 还是空的，先到先得。
 
 **推荐用 Trusted Publishing（不用存 token）：**
 
-1. PyPI → **Your projects → Publishing** → 添加 GitHub 发布者，填 owner / 仓库名 / workflow 名 `publish.yml` / environment `pypi`
-2. 仓库里已经放好 `.github/workflows/publish.yml`，它会：构建 → `twine check` → 在干净环境里装一遍 wheel 验证 → 用 OIDC 上传，不需要任何 secret
-3. 之后每次在 GitHub 发布 Release，包会自动上传
+1. PyPI → **Your projects → Publishing** → 添加 GitHub 发布者，填 owner `LaniusYu447`、repository `bili-audio`、workflow 名 `publish.yml`、environment `pypi`
+2. 新建 `.github/workflows/publish.yml`（本仓库默认**没有**这个文件，需要上 PyPI 时再加）：
+
+```yaml
+name: publish
+on:
+  release:
+    types: [published]
+jobs:
+  pypi:
+    runs-on: ubuntu-latest
+    environment: pypi
+    permissions:
+      id-token: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install build
+      - run: python -m build
+      - uses: pypa/gh-action-pypi-publish@release/v1
+```
+
+3. 之后每次发布 Release，包会自动上传。
 
 **或者手动上传（简单但每次要输 token）：**
 

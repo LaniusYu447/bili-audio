@@ -24,15 +24,24 @@ bili-audio BV1xx411c7mD
 
 ## 安装
 
-需要 Python 3.10+。
+需要 Python 3.10+。三种方式任选，**都不需要 PyPI**。
+
+**A. 从 GitHub Release 装**（最简单，不用 git）：
 
 ```bash
-pip install bili-audio
-# 或者用 pipx 安装（推荐，隔离环境）：
-pipx install bili-audio
+pip install https://github.com/LaniusYu447/bili-audio/releases/download/v0.1.0/bili_audio-0.1.0-py3-none-any.whl
 ```
 
-从源码安装：
+**B. 直接从仓库装**（需要本机有 git）：
+
+```bash
+pip install "git+https://github.com/LaniusYu447/bili-audio.git"
+
+# 或者用 pipx（隔离环境，推荐给命令行工具）：
+pipx install "git+https://github.com/LaniusYu447/bili-audio.git"
+```
+
+**C. 克隆下来改代码 / 开发**：
 
 ```bash
 git clone https://github.com/LaniusYu447/bili-audio.git
@@ -45,6 +54,8 @@ source .venv/bin/activate
 
 pip install -e ".[dev]"
 ```
+
+> 本项目目前**只发布在 GitHub**，还没有上 PyPI，所以 `pip install bili-audio` 暂时不可用。将来发布到 PyPI 后这一行就生效（见 [PUBLISH.md](PUBLISH.md)）。
 
 ## 用法
 

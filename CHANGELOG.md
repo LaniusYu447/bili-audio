@@ -18,7 +18,7 @@
 - 离线测试（假的 yt-dlp，不联网）+ 可选的真实网络测试（`BILI_AUDIO_LIVE=1`）。
 - GitHub Actions：Windows / Ubuntu × Python 3.10 / 3.12 / 3.13。
 - `docs/CODE-TOUR.md` 代码导读，`PUBLISH.md` 发布步骤。
-- `publish.yml`：发布 Release 时自动构建、校验、上传 PyPI（Trusted Publishing）。
+- `release.yml`：发布 GitHub Release 时自动构建 sdist + wheel 并挂到 Release 页面（不需要 PyPI）。
 
 ### Fixed
 
