@@ -96,6 +96,26 @@ def test_pretty_failure_names_the_code() -> None:
     assert "大会员" in out
 
 
+def test_default_help_hides_advanced_options(capsys) -> None:
+    with pytest.raises(SystemExit):
+        cli.main(["--help"])
+
+    out = capsys.readouterr().out
+    assert "--json" not in out
+    assert "--naming" not in out
+    assert "--cookies" in out
+    assert "--all" in out
+
+
+def test_all_lists_every_option(capsys) -> None:
+    assert cli.main(["--all"]) == 0
+
+    out = capsys.readouterr().out
+    assert "--json" in out
+    assert "--naming" in out
+    assert "--skip-existing" in out
+
+
 def test_no_arguments_prints_a_welcome_screen(capsys) -> None:
     assert cli.main([]) == 0
 

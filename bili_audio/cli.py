@@ -172,19 +172,27 @@ class Pretty:
         self.stream.write("\n")
 
 
-def build_parser() -> argparse.ArgumentParser:
+def build_parser(show_all: bool = False) -> argparse.ArgumentParser:
+    def _hidden_help(text: str) -> str:
+        """Hide an option from the default help but keep it working."""
+        return text if show_all else argparse.SUPPRESS
+
+    epilog = (
+        "示例:\n"
+        "  bili-audio BV1saCezhEDj            默认 m4a，不重新编码\n"
+        "  bili-audio BV1saCezhEDj -f mp3     转成 mp3\n"
+        "  bili-audio BV1saCezhEDj -o D:\\音乐  存到指定文件夹\n"
+        "  bili-audio BV1saCezhEDj --dry-run  只看信息，不下载\n"
+    )
+    if not show_all:
+        epilog += "\n进阶选项（限速、命名模板、JSON 输出等）：bili-audio --all\n"
+
     parser = argparse.ArgumentParser(
         prog="bili-audio",
         add_help=False,
         description="把 B 站视频的音轨保存成本地音频文件（ffmpeg 已内置）。",
         formatter_class=argparse.RawDescriptionHelpFormatter,
-        epilog=(
-            "示例:\n"
-            "  bili-audio BV1saCezhEDj            默认 m4a，不重新编码\n"
-            "  bili-audio BV1saCezhEDj -f mp3     转成 mp3\n"
-            "  bili-audio BV1saCezhEDj -o D:\\音乐  存到指定文件夹\n"
-            "  bili-audio BV1saCezhEDj --dry-run  只看信息，不下载\n"
-        ),
+        epilog=epilog,
     )
     # argparse ships English section titles; this tool speaks Chinese.
     parser._positionals.title = "参数"
@@ -208,33 +216,52 @@ def build_parser() -> argparse.ArgumentParser:
         help="m4a 保持原始音频不重编码（默认），其他格式由 ffmpeg 转码。",
     )
     common.add_argument("--dry-run", action="store_true", help="只读取信息，不下载。")
+    common.add_argument("--cookies", help="浏览器导出的 cookies.txt，用于高码率。")
 
-    download = parser.add_argument_group("下载")
-    download.add_argument("--cookies", help="浏览器导出的 cookies.txt，用于高码率。")
-    download.add_argument(
+    # Everything below is real functionality kept out of the default help so the
+    # tool reads as one command with a few flags. `bili-audio --all` lists them,
+    # and they keep working when typed.
+    extra = _hidden_help
+    advanced = parser.add_argument_group("进阶")
+    advanced.add_argument(
         "--naming",
         default=DEFAULT_NAMING,
-        help="yt-dlp 命名模板，例如 %%(uploader)s/%%(title)s。",
+        help=extra("yt-dlp 命名模板，例如 %%(uploader)s/%%(title)s。"),
     )
-    download.add_argument("--limit-rate", help="限速，如 2M / 500k。")
-    download.add_argument(
-        "--no-rate-limit", action="store_true", help="关闭默认的礼貌限速。"
+    advanced.add_argument("--limit-rate", help=extra("限速，如 2M / 500k。"))
+    advanced.add_argument(
+        "--no-rate-limit", action="store_true", help=extra("关闭默认的礼貌限速。")
     )
-    download.add_argument("--skip-existing", action="store_true", help="已下载过就跳过。")
-    download.add_argument(
-        "--safe-names", action="store_true", help="按 Windows 规则清理文件名（保留中文）。"
+    advanced.add_argument(
+        "--skip-existing", action="store_true", help=extra("已下载过就跳过。")
     )
-
-    output = parser.add_argument_group("输出")
-    output.add_argument("--json", action="store_true", help="输出 JSON，方便脚本调用。")
-    output.add_argument("-q", "--quiet", action="store_true", help="只输出保存的文件路径。")
-    output.add_argument("--no-color", action="store_true", help="不使用颜色。")
+    advanced.add_argument(
+        "--safe-names",
+        action="store_true",
+        help=extra("按 Windows 规则清理文件名（保留中文）。"),
+    )
+    advanced.add_argument(
+        "--json", action="store_true", help=extra("输出 JSON，方便脚本调用。")
+    )
+    advanced.add_argument(
+        "-q", "--quiet", action="store_true", help=extra("只输出保存的文件路径。")
+    )
+    advanced.add_argument(
+        "--no-color", action="store_true", help=extra("不使用颜色。")
+    )
+    advanced.add_argument(
+        "--all", action="store_true", help=extra("显示完整选项列表（含进阶）。")
+    )
 
     return parser
 
 
 def main(argv: Sequence[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+
+    if args.all:
+        print(build_parser(show_all=True).format_help())
+        return 0
 
     if args.no_color:
         os.environ["NO_COLOR"] = "1"
