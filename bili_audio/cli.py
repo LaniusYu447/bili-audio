@@ -91,8 +91,6 @@ class Pretty:
         write(f"    bili-audio BV1saCezhEDj              {s('默认 m4a，不重编码', 'gray')}\n")
         write(f"    bili-audio BV1saCezhEDj -f mp3       {s('转成 mp3', 'gray')}\n")
         write(f"    bili-audio BV1saCezhEDj -o D:\\音乐    {s('存到指定文件夹', 'gray')}\n\n")
-        write(f"  {s('不想敲命令？', 'bold')}双击桌面上的「下载B站音频」，"
-              f"它会读取剪贴板里的链接。\n\n")
         write(f"  {s('全部选项：bili-audio --help', 'gray')}\n\n")
 
     # -- yt-dlp hooks ---------------------------------------------------
@@ -186,9 +184,6 @@ def build_parser() -> argparse.ArgumentParser:
             "  bili-audio BV1saCezhEDj -f mp3     转成 mp3\n"
             "  bili-audio BV1saCezhEDj -o D:\\音乐  存到指定文件夹\n"
             "  bili-audio BV1saCezhEDj --dry-run  只看信息，不下载\n"
-            "\n退出码:\n"
-            "  0 成功   2 参数错误   3 内容不可用   4 需要登录\n"
-            "  5 被限流  6 网络问题   7 找不到输出   1 其他\n"
         ),
     )
     # argparse ships English section titles; this tool speaks Chinese.

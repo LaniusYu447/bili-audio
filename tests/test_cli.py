@@ -102,4 +102,6 @@ def test_no_arguments_prints_a_welcome_screen(capsys) -> None:
     out = capsys.readouterr().out
     assert "bili-audio" in out
     assert "用法" in out
-    assert "下载B站音频" in out
+    assert "全部选项" in out
+    # No machine-specific hints belong in the program's output.
+    assert "桌面" not in out
