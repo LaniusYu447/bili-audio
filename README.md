@@ -1,61 +1,48 @@
 # bili-audio
 
-把 B 站视频的音轨存成本地音频（m4a / mp3 / opus / wav）。**ffmpeg 已内置，装完就能用。**
+把 B 站视频里的**声音**单独存成一个音频文件（mp3 / m4a）。不用登录，不用另外装 ffmpeg。
 
-```bash
-bili-audio BV1nrCizAE1Z
-# → ./标题 [BV1nrCizAE1Z].m4a
-```
+## 怎么用（三步）
 
-粘贴 BV 号、av 号或完整链接都行。
+1. 在 B 站打开视频，按 `Ctrl + L` 选中地址栏，再按 `Ctrl + C` 复制链接；
+2. 双击桌面上的 **「下载B站音频」**；
+3. 等 10～30 秒，桌面会弹出 **「B站音频」** 文件夹，里面就是下载好的 mp3。
 
-## 安装
+剪贴板是空的时候会提示你先去复制链接；下载失败会显示 `[失败] 退出码 N`，对照下面的表即可。
+
+## 用命令行（进阶）
+
+如果你习惯敲命令，装好后可以直接用：
 
 ```bash
 pip install "git+https://github.com/LaniusYu447/bili-audio.git"
+
+bili-audio BV1saCezhEDj           # 默认 m4a，保持原始音质不重编码
+bili-audio BV1saCezhEDj -f mp3    # 转成 mp3
+bili-audio BV1saCezhEDj -o D:\音乐 # 指定保存目录
 ```
 
-需要 Python 3.10+。也可以从 [Releases](https://github.com/LaniusYu447/bili-audio/releases) 下载 wheel 直接安装；PyPI 版本发布后，`pip install bili-audio` 同样可用。
+BV 号、av 号、完整链接都可以直接粘。想要更高码率需要提供自己的 cookie：`--cookies cookies.txt`。
 
-开发用：`pip install -e ".[dev]"`。
+## 常见问题
 
-## 用法
-
-```bash
-bili-audio BV1nrCizAE1Z             # 默认 m4a，不重新编码
-bili-audio BV1nrCizAE1Z -f mp3      # 转 mp3（320k）
-bili-audio BV1nrCizAE1Z -o ./music  # 指定输出目录
-bili-audio BV1nrCizAE1Z --dry-run   # 只看信息，不下载
-bili-audio BV1nrCizAE1Z --json      # 给脚本用
-```
-
-高音质需要你自己的 cookie：`--cookies cookies.txt`（不登录只有 64k/132k）。
-
-## 和直接敲 yt-dlp 的区别
-
-`yt-dlp -x` 能做同样的事。这个项目只补三件事：内置 ffmpeg（不用自己装）、稳定错误码（不是英文堆栈）、默认礼貌限速。
-
-**只保证 B 站可用**；其他站点技术上通常也行，但不在承诺范围内。
-
-## 限制
-
-- 只下音频，不下视频；多 P 视频默认只取第一 P。
-- 不提供绕过付费 / 大会员 / 地区限制的能力。
-- 只在 Windows + Python 3.15 实测过，macOS / Linux 由 CI 覆盖。
-- B 站改接口后升级即可：`pip install -U bili-audio`。
-
-## 文档
-
-| 想看 | 去哪 |
+| 看到什么 | 怎么办 |
 |---|---|
-| 全部参数、退出码、cookie、命名模板 | [docs/USAGE.md](docs/USAGE.md) |
-| 代码怎么读、怎么改 | [docs/CODE-TOUR.md](docs/CODE-TOUR.md) |
-| 参与贡献 / 发版流程 | [CONTRIBUTING.md](CONTRIBUTING.md) |
-| 版本变化 | [CHANGELOG.md](CHANGELOG.md) |
+| 提示剪贴板是空的 | 先去 B 站复制视频链接，再双击 |
+| `[失败] 退出码 2` | 参数写错（比如格式不支持） |
+| `[失败] 退出码 3` | 视频已删除、地区限制、稿件不可见 |
+| `[失败] 退出码 4` | 需要登录（大会员或私密视频） |
+| `[失败] 退出码 5` | 请求太快被限流，等几分钟再试 |
+| `[失败] 退出码 6` | 网络问题，重试即可 |
 
-## 合规
+## 学习与合规说明
 
-仅用于个人学习与离线备份。请遵守哔哩哔哩服务条款与著作权法；不托管、不分发任何音视频内容；下载内容的使用权归原作者，二次创作请先授权。
+> 本项目仅用于**个人学习、离线收听与备份**。
+>
+> - 不提供绕过付费、大会员、地区限制或任何 DRM 的功能；
+> - 不托管、不分发任何音视频内容，不内置任何账号或 cookie；
+> - 请遵守哔哩哔哩服务条款与著作权法；下载内容的使用权归原作者，二次创作请先取得授权；
+> - 因高频请求导致的风控、封号由使用者自行承担。
 
 ## 许可证
 

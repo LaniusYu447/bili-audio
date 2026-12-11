@@ -1,59 +1,51 @@
 # bili-audio
 
-Save the audio track of a Bilibili video as a local file (m4a / mp3 / opus / wav).
-**ffmpeg is bundled — nothing else to install.**
+Save the **audio** of a Bilibili video as a local file (mp3 / m4a). No login, no
+separate ffmpeg install.
 
-```bash
-bili-audio BV1nrCizAE1Z
-# -> ./some title [BV1nrCizAE1Z].m4a
-```
+## How to use (three steps)
 
-Accepts a BV id, an av number, or a full URL.
+1. Open the video on Bilibili, press `Ctrl + L` then `Ctrl + C` to copy the URL;
+2. Double-click **下载B站音频** on the desktop;
+3. Wait 10–30 seconds — a **B站音频** folder opens with the mp3 inside.
 
-[中文文档](README.md) · [Issues](https://github.com/LaniusYu447/bili-audio/issues)
+If the clipboard is empty it tells you to copy a link first; a failure shows
+`[失败] 退出码 N` and the table below explains it.
 
-## Install
+## Command line (optional)
 
 ```bash
 pip install "git+https://github.com/LaniusYu447/bili-audio.git"
+
+bili-audio BV1saCezhEDj            # m4a by default, no re-encode
+bili-audio BV1saCezhEDj -f mp3     # transcode to mp3
+bili-audio BV1saCezhEDj -o ./music # output directory
 ```
 
-Requires Python 3.10+. Prebuilt wheels are attached to
-[Releases](https://github.com/LaniusYu447/bili-audio/releases); once the PyPI
-release is live, `pip install bili-audio` works too.
+A BV id, an av number, or a full URL all work. Higher bitrate needs your own
+cookies: `--cookies cookies.txt`.
 
-## Usage
+## Troubleshooting
 
-```bash
-bili-audio BV1nrCizAE1Z             # m4a, no re-encode
-bili-audio BV1nrCizAE1Z -f mp3      # transcode to mp3 (320k)
-bili-audio BV1nrCizAE1Z -o ./music  # output directory
-bili-audio BV1nrCizAE1Z --dry-run   # metadata only
-bili-audio BV1nrCizAE1Z --json      # for scripts
-```
+| Message | Meaning |
+|---|---|
+| clipboard is empty | copy a Bilibili link first |
+| `[失败] 退出码 2` | bad arguments (unsupported format) |
+| `[失败] 退出码 3` | video deleted, geo-restricted or invisible |
+| `[失败] 退出码 4` | login required (members-only or private) |
+| `[失败] 退出码 5` | rate limited, wait a few minutes |
+| `[失败] 退出码 6` | network problem, retry |
 
-Higher bitrate needs your own cookies: `--cookies cookies.txt`.
+## Study and compliance
 
-## Why not just `yt-dlp -x`
-
-Same job. This project only adds: bundled ffmpeg, stable error codes instead of
-raw tracebacks, and polite rate limiting by default. **Bilibili is the supported
-target**; other sites usually work but are not promised.
-
-## Limitations
-
-- Audio only; multi-part videos download only the first part.
-- No bypass of paid / members-only / geo-restricted content.
-- Verified on Windows + Python 3.15; CI covers Linux.
-
-## Docs
-
-[Usage](docs/USAGE.md) · [Code tour](docs/CODE-TOUR.md) · [Contributing](CONTRIBUTING.md) · [Changelog](CHANGELOG.md)
-
-## Legal
-
-For personal study and offline listening only. No DRM bypass, no redistribution
-of media. Respect Bilibili's terms of service and copyright law.
+> For **personal study, offline listening and backup** only.
+>
+> - No bypass of paid content, members-only videos, geo-restriction or any DRM;
+> - No hosting or redistribution of media, no bundled accounts or cookies;
+> - Respect Bilibili's terms of service and copyright law; the downloaded
+>   material belongs to its original author, get permission before reuse;
+> - You are responsible for any rate limiting or account action caused by
+>   excessive requests.
 
 ## License
 
