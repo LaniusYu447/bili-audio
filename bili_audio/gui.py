@@ -29,20 +29,29 @@ from .style import human_bytes, human_duration, human_speed
 APP_ID = "LaniusYu447.bili-audio"
 TITLE = "下载 B 站音频"
 DEFAULT_OUT = pathlib.Path.home() / "Desktop" / "B站音频"
-WIDTH = 580
 
-ACCENT = "#00A1D6"
-ACCENT_DARK = "#0087B3"
-BG = "#FFFFFF"
+# Sizes are written in 96-dpi pixels and scaled by the display, so the window
+# looks the same on a 100% and a 150% screen.
+WIDTH = 720
+MIN_WIDTH = 560
+
+ACCENT = "#FB7299"  # Bilibili pink
+ACCENT_DARK = "#E45C82"
+BG = "#FFF9FB"
+PANEL = "#FFFFFF"
 INK = "#18191C"
-MUTED = "#9499A0"
-LINE = "#E3E5E7"
+MUTED = "#8A8F99"
+LINE = "#F2E2E7"
+TROUGH = "#FFEDF2"
+OK = "#1A9E5F"
+ERROR = "#D9385B"
 
-FONT_TITLE = ("Microsoft YaHei UI", 15, "bold")
-FONT_INPUT = ("Microsoft YaHei UI", 10)
-FONT_LABEL = ("Microsoft YaHei UI", 9)
-FONT_BOLD = ("Microsoft YaHei UI", 9, "bold")
-FONT_BUTTON = ("Microsoft YaHei UI", 10, "bold")
+FONT_TITLE = ("Microsoft YaHei UI", 17, "bold")
+FONT_SUB = ("Microsoft YaHei UI", 10)
+FONT_LABEL = ("Microsoft YaHei UI", 10)
+FONT_BOLD = ("Microsoft YaHei UI", 10, "bold")
+FONT_INPUT = ("Microsoft YaHei UI", 11)
+FONT_BUTTON = ("Microsoft YaHei UI", 11, "bold")
 
 _URL_RE = re.compile(r"https?://[^\s\"'<>]+", re.IGNORECASE)
 _ID_RE = re.compile(r"(?<![\w-])(BV[0-9A-Za-z]{10}|av\d+)(?![\w-])", re.IGNORECASE)
@@ -112,10 +121,10 @@ class App:
         self.result: Extraction | None = None
         self._indeterminate = False
         self._title: str | None = None
+        self._fmt = "mp3"
 
         root.title(TITLE)
         root.configure(bg=BG)
-        root.resizable(False, False)
         self._set_icon(root)
         self._build()
         self._prefill()
@@ -141,35 +150,24 @@ class App:
 
     def _build(self) -> None:
         wrap = tk.Frame(self.root, bg=BG)
-        wrap.pack(fill="both", expand=True, padx=24, pady=18)
+        wrap.pack(fill="both", expand=True, padx=28, pady=(24, 18))
 
-        head = tk.Frame(wrap, bg=BG)
-        head.pack(fill="x")
-        png = _asset("icon-44.png")
-        if png is not None:
-            with contextlib.suppress(tk.TclError):
-                self._logo = tk.PhotoImage(file=str(png))
-                tk.Label(head, image=self._logo, bg=BG).pack(
-                    side="left", padx=(0, 12), pady=(7, 0)
-                )
-        titles = tk.Frame(head, bg=BG)
-        titles.pack(side="left", anchor="w")
-        tk.Label(titles, text=TITLE, bg=BG, fg=INK, font=FONT_TITLE).pack(anchor="w")
+        tk.Label(wrap, text=TITLE, bg=BG, fg=INK, font=FONT_TITLE).pack(anchor="w")
         tk.Label(
-            titles,
+            wrap,
             text="粘贴 B 站视频链接，声音存成 mp3",
             bg=BG,
             fg=MUTED,
-            font=FONT_LABEL,
-        ).pack(anchor="w", pady=(2, 0))
+            font=FONT_SUB,
+        ).pack(anchor="w", pady=(4, 0))
 
         tk.Label(wrap, text="视频链接", bg=BG, fg=INK, font=FONT_BOLD).pack(
-            anchor="w", pady=(18, 6)
+            anchor="w", pady=(22, 8)
         )
         self.entry = tk.Entry(
             wrap,
             font=FONT_INPUT,
-            bg=BG,
+            bg=PANEL,
             fg=INK,
             relief="flat",
             highlightthickness=1,
@@ -177,12 +175,12 @@ class App:
             highlightcolor=ACCENT,
             insertbackground=INK,
         )
-        self.entry.pack(fill="x", ipady=8, ipadx=10)
+        self.entry.pack(fill="x", ipady=10, ipadx=12)
         self.entry.bind("<Return>", lambda _event: self.start())
         self.entry.bind("<Control-v>", lambda _event: self._paste())
 
         options = tk.Frame(wrap, bg=BG)
-        options.pack(fill="x", pady=(12, 0))
+        options.pack(fill="x", pady=(14, 0))
 
         tk.Label(options, text="保存到", bg=BG, fg=MUTED, font=FONT_LABEL).pack(side="left")
         self.folder = tk.Button(
@@ -221,41 +219,43 @@ class App:
             fg="#FFFFFF",
             activebackground=ACCENT_DARK,
             activeforeground="#FFFFFF",
-            disabledforeground="#BFE6F5",
+            disabledforeground="#FFD9E4",
             relief="flat",
             bd=0,
             cursor="hand2",
-            pady=9,
+            pady=11,
         )
-        self.action.pack(fill="x", pady=(16, 0))
+        self.action.pack(fill="x", pady=(18, 0))
 
         style = ttk.Style(self.root)
         with contextlib.suppress(tk.TclError):
             style.theme_use("vista")
         style.configure(
             "Slim.Horizontal.TProgressbar",
-            troughcolor="#F1F3F5",
+            troughcolor=TROUGH,
             background=ACCENT,
-            bordercolor="#F1F3F5",
+            bordercolor=TROUGH,
             lightcolor=ACCENT,
             darkcolor=ACCENT,
-            thickness=6,
+            thickness=8,
         )
         self.progress = ttk.Progressbar(
             wrap, mode="determinate", maximum=100, style="Slim.Horizontal.TProgressbar"
         )
-        self.progress.pack(fill="x", pady=(16, 0))
+        self.progress.pack(fill="x", pady=(18, 0))
 
+        # Status text keeps the left side; the two result links appear on the
+        # right once there is a file, so nothing has to be reserved up front.
+        status_row = tk.Frame(wrap, bg=BG)
+        status_row.pack(fill="x", pady=(10, 0))
         self.status = tk.Label(
-            wrap, text="把链接粘到上面，然后点「下载」", bg=BG, fg=MUTED, font=FONT_LABEL
+            status_row, text="把链接粘到上面，然后点「下载」", bg=BG, fg=MUTED, font=FONT_LABEL
         )
-        self.status.pack(anchor="w", pady=(8, 0))
+        self.status.pack(side="left")
+        self.open_file = self._flat_button(status_row, "打开文件", self._open_file)
+        self.open_folder = self._flat_button(status_row, "打开文件夹", self._open_folder)
 
-        self.footer = tk.Frame(wrap, bg=BG)
-        self.open_file = self._flat_button(self.footer, "打开文件", self._open_file)
-        self.open_folder = self._flat_button(self.footer, "打开文件夹", self._open_folder)
-        self.open_file.pack(side="left")
-        self.open_folder.pack(side="left", padx=(14, 0))
+        tk.Frame(wrap, bg=BG).pack(fill="both", expand=True)
 
     def _flat_button(self, parent: tk.Misc, text: str, command) -> tk.Button:
         return tk.Button(
@@ -274,15 +274,16 @@ class App:
             pady=0,
         )
 
-    def _fit(self) -> None:
-        """Pin the width, let the height follow the content (the result row grows)."""
-        self.root.update_idletasks()
-        self.root.geometry(f"{self._width()}x{self.root.winfo_reqheight()}")
+    def _scaled(self, pixels: int) -> int:
+        """Turn a 96-dpi size into real pixels for this display scaling."""
+        return round(pixels * self.root.winfo_fpixels("1p") / (96 / 72))
 
-    def _width(self) -> int:
-        """WIDTH is in 96-dpi pixels; the window grows with the display scaling."""
-        scale = self.root.winfo_fpixels("1p") / (96 / 72)
-        return round(WIDTH * scale)
+    def _fit(self) -> None:
+        """Start at WIDTH with the natural height, plus room for the result links."""
+        self.root.update_idletasks()
+        height = self.root.winfo_reqheight() + self._scaled(8)
+        self.root.geometry(f"{self._scaled(WIDTH)}x{height}")
+        self.root.minsize(self._scaled(MIN_WIDTH), height)
 
     def _center(self) -> None:
         """Move the window to the middle of the screen, keeping its size."""
@@ -316,9 +317,7 @@ class App:
 
     def _refresh_folder(self) -> None:
         shown = (
-            "桌面\\B站音频"
-            if self.out_dir == DEFAULT_OUT
-            else _ellipsis(str(self.out_dir), 40)
+            "桌面\\B站音频" if self.out_dir == DEFAULT_OUT else _ellipsis(str(self.out_dir), 46)
         )
         self.folder.configure(text=shown)
 
@@ -351,21 +350,22 @@ class App:
             return
         url = self.entry.get().strip()
         if not url:
-            self._say("先把 B 站视频链接粘到上面。", "#F25D8E")
+            self._say("先把 B 站视频链接粘到上面。", ERROR)
             self.entry.focus_set()
             return
 
         try:
             self.out_dir.mkdir(parents=True, exist_ok=True)
         except OSError:
-            self._say("这个文件夹没法写入，换一个保存位置。", "#F25D8E")
+            self._say("这个文件夹没法写入，换一个保存位置。", ERROR)
             return
 
         self.running = True
         self._title = None
         self._fmt = self.format.get()
         self.action.configure(state="disabled", text="正在下载…")
-        self.footer.pack_forget()
+        self.open_file.pack_forget()
+        self.open_folder.pack_forget()
         self.progress.configure(mode="indeterminate", value=0)
         self.progress.start(14)
         self._indeterminate = True
@@ -404,7 +404,7 @@ class App:
         title = (info.get("info_dict") or {}).get("title") or info.get("title")
         if title and title != self._title:
             self._title = title
-            self._say(_ellipsis(title, 44), INK)
+            self._say(_ellipsis(title, 52), INK)
 
         status = info.get("status")
 
@@ -421,8 +421,7 @@ class App:
                 fraction = min(done / total, 1.0)
                 self._determinate()
                 self.progress["value"] = fraction * 100
-                speed = human_speed(info.get("speed"))
-                self._say(f"{fraction * 100:.0f}%   {speed}")
+                self._say(f"{fraction * 100:.0f}%   {human_speed(info.get('speed'))}")
             return
 
         if status == "finished":
@@ -445,15 +444,15 @@ class App:
         self.action.configure(state="normal", text="下载")
 
         if result.skipped:
-            self._say(f"已经下过了：{_ellipsis(result.file.name, 40)}", INK)
+            self._say(f"已经下过了：{_ellipsis(result.file.name, 44)}", INK)
         else:
             size = human_bytes(result.size)
             length = human_duration(result.duration)
             self._say(
-                f"完成 · {size} · {length} · {_ellipsis(result.file.name, 30)}", "#1A9E5F"
+                f"完成 · {size} · {length} · {_ellipsis(result.file.name, 38)}", OK
             )
-        self.footer.pack(anchor="w", pady=(10, 0))
-        self._fit()
+        self.open_folder.pack(side="right")
+        self.open_file.pack(side="right", padx=(0, 18))
 
     def _on_failed(self, exc: ExtractError) -> None:
         self.running = False
@@ -463,7 +462,7 @@ class App:
         hint = HINTS.get(exc.code, HINTS["unknown"])
         if exc.code == "unknown" and exc.args:
             hint = f"{hint}（{_ellipsis(str(exc.args[0]), 60)}）"
-        self._say(hint, "#F25D8E")
+        self._say(hint, ERROR)
 
     def _on_close(self) -> None:
         if self.running:

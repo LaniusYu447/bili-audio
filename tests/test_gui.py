@@ -84,5 +84,5 @@ def test_window_download_flow(monkeypatch: pytest.MonkeyPatch, tmp_path) -> None
     assert app.running is False
     assert seen == {"url": "BV1saCezhEDj", "out": tmp_path, "fmt": "mp3"}
     assert "完成" in app.status.cget("text")
-    assert app.footer.winfo_manager() == "pack"
+    assert app.open_folder.winfo_manager() == "pack"
     root.destroy()
