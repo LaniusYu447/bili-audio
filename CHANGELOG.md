@@ -4,6 +4,23 @@
 
 ## [Unreleased]
 
+## [0.4.0] - 2026-12-12
+
+### Added
+
+- 图形窗口（`bili_audio/gui.py`）：双击桌面图标打开的是普通程序窗口，不再是黑底终端。
+  链接输入框、保存位置、mp3/m4a 格式、进度条、完成后「打开文件 / 打开文件夹」。
+- 窗口打开时会自动从剪贴板取 B 站链接；分享文案里带标题也能只取出链接。
+- 任务栏与标题栏显示项目图标（`iconphoto` + `AppUserModelID`），高 DPI 屏幕下文字清晰。
+- `bili-audio-gui` 命令（`pythonw` 启动，不弹控制台）；`python -m bili_audio.gui` 同样可用。
+- README 增加程序窗口截图；常见问题改为按窗口里看到的提示来写。
+
+### Changed
+
+- Windows 安装器的桌面快捷方式改成用 `pythonw -m bili_audio.gui` 启动，不再闪一下黑框。
+- 没有 tkinter 的 Python 会自动退回原来的命令行启动方式，功能不受影响。
+- 命令行用法与错误提示保持不变。
+
 ## [0.3.0] - 2026-12-11
 
 ### Added

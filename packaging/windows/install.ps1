@@ -40,52 +40,73 @@ if ($LASTEXITCODE -ne 0) {
     exit 1
 }
 
-# 4. 准备工具目录：图标 + 启动脚本
+# 4. 准备工具目录：图标
 $tool = Join-Path $env:LOCALAPPDATA 'bili-audio'
 New-Item -ItemType Directory -Force -Path $tool | Out-Null
 Copy-Item (Join-Path $here 'icon.ico') (Join-Path $tool 'icon.ico') -Force
 
-$run = @(
-    '@echo off',
-    'setlocal',
-    'title 下载 B 站音频',
-    'echo.',
-    'echo   先复制 B 站视频链接, 再双击本文件.',
-    'echo.',
-    'for /f "usebackq delims=" %%u in (`powershell -NoProfile -Command "Get-Clipboard -Raw"`) do set "URL=%%u"',
-    'if not defined URL (',
-    '  echo   剪贴板里没有链接. 先去 B 站复制地址栏里的链接.',
-    '  echo.',
-    '  pause',
-    '  exit /b 1',
-    ')',
-    'set "OUT=%USERPROFILE%\Desktop\B站音频"',
-    'if not exist "%OUT%" md "%OUT%"',
-    'echo.',
-    'echo   正在下载到桌面「B站音频」文件夹...',
-    'echo.',
-    'python -m bili_audio "%URL%" -o "%OUT%" -f mp3',
-    'if errorlevel 1 (',
-    '  echo.',
-    '  echo   [失败] 看上面的提示',
-    ') else (',
-    '  echo.',
-    '  echo   [完成] 文件在桌面「B站音频」文件夹里',
-    '  start "" "%OUT%"',
-    ')',
-    'echo.',
-    'pause'
-) -join "`r`n"
-[System.IO.File]::WriteAllText(
-    (Join-Path $tool 'run.bat'), $run + "`r`n", [System.Text.Encoding]::GetEncoding(936)
-)
+# 5. 启动方式：优先用 pythonw 打开窗口（任务栏显示自己的图标，不闪黑框）。
+#    没有 tkinter 的 Python 退回命令行窗口，至少还能用。
+$pythonw = Join-Path (Split-Path $python.Source) 'pythonw.exe'
+$tk = $false
+try {
+    & $python.Source -c "import tkinter" 2>$null
+    $tk = ($LASTEXITCODE -eq 0)
+} catch {
+    $tk = $false
+}
 
-# 5. 桌面图标
+if ($tk -and (Test-Path $pythonw)) {
+    $target = $pythonw
+    $arguments = '-m bili_audio.gui'
+    Write-Host "  ④ 打开方式: 窗口"
+} else {
+    $run = @(
+        '@echo off',
+        'setlocal',
+        'title 下载 B 站音频',
+        'echo.',
+        'echo   先复制 B 站视频链接, 再双击本文件.',
+        'echo.',
+        'for /f "usebackq delims=" %%u in (`powershell -NoProfile -Command "Get-Clipboard -Raw"`) do set "URL=%%u"',
+        'if not defined URL (',
+        '  echo   剪贴板里没有链接. 先去 B 站复制地址栏里的链接.',
+        '  echo.',
+        '  pause',
+        '  exit /b 1',
+        ')',
+        'set "OUT=%USERPROFILE%\Desktop\B站音频"',
+        'if not exist "%OUT%" md "%OUT%"',
+        'echo.',
+        'echo   正在下载到桌面「B站音频」文件夹...',
+        'echo.',
+        'python -m bili_audio "%URL%" -o "%OUT%" -f mp3',
+        'if errorlevel 1 (',
+        '  echo.',
+        '  echo   [失败] 看上面的提示',
+        ') else (',
+        '  echo.',
+        '  echo   [完成] 文件在桌面「B站音频」文件夹里',
+        '  start "" "%OUT%"',
+        ')',
+        'echo.',
+        'pause'
+    ) -join "`r`n"
+    [System.IO.File]::WriteAllText(
+        (Join-Path $tool 'run.bat'), $run + "`r`n", [System.Text.Encoding]::GetEncoding(936)
+    )
+    $target = Join-Path $tool 'run.bat'
+    $arguments = ''
+    Write-Host "  ④ 打开方式: 命令行窗口（这台电脑的 Python 没有图形组件）"
+}
+
+# 6. 桌面图标
 $desktop = [Environment]::GetFolderPath('Desktop')
 $lnk = Join-Path $desktop '下载B站音频.lnk'
 $shell = New-Object -ComObject WScript.Shell
 $shortcut = $shell.CreateShortcut($lnk)
-$shortcut.TargetPath = (Join-Path $tool 'run.bat')
+$shortcut.TargetPath = $target
+$shortcut.Arguments = $arguments
 $shortcut.WorkingDirectory = $tool
 $shortcut.IconLocation = (Join-Path $tool 'icon.ico') + ',0'
 $shortcut.Description = '把 B 站视频的声音存成 mp3'
@@ -94,6 +115,6 @@ $shortcut.Save()
 Write-Host ""
 Write-Host "  安装完成。" -ForegroundColor Green
 Write-Host "  桌面上多了一个「下载B站音频」图标。"
-Write-Host "  用法：在 B 站复制视频链接，双击图标，音频会存到桌面「B站音频」文件夹。"
+Write-Host "  用法：在 B 站复制视频链接，双击图标，链接会自动填好，点「下载」就行。"
 Write-Host ""
 Read-Host "  按回车关闭"

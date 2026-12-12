@@ -6,11 +6,26 @@ separate ffmpeg install.
 ## How to use (three steps)
 
 1. Open the video on Bilibili, press `Ctrl + L` then `Ctrl + C` to copy the URL;
-2. Double-click **下载B站音频** on the desktop;
-3. Wait 10–30 seconds — a **B站音频** folder opens with the mp3 inside.
+2. Double-click **下载B站音频** on the desktop — this small window opens with the
+   link already filled in:
 
-If the clipboard is empty it tells you to copy a link first; a failure shows
-`[失败] 退出码 N` and the table below explains it.
+   ![the window](assets/window.png)
+
+3. Press the blue **下载** button and wait 10–30 seconds; then click **打开文件夹**
+   and the mp3 is in the **B站音频** folder on your desktop.
+
+The window can change two things: **保存到** (folder) and **格式** (mp3 / m4a).
+
+## Troubleshooting
+
+| What you see | What to do |
+|---|---|
+| the link box is empty | copy a Bilibili link first, then `Ctrl + V` in the box |
+| "这个视频放不出来" | deleted, geo-restricted, or not visible |
+| "这个视频要登录才能听" | members-only or private, see `--cookies` below |
+| "请求太快被 B 站限流了" | rate limited, wait a few minutes |
+| "网络连不上" | check the network and press 下载 again |
+| nothing happens on double-click | Python was probably uninstalled — run the setup again |
 
 ## Command line (optional)
 
@@ -24,17 +39,6 @@ bili-audio BV1saCezhEDj -o ./music # output directory
 
 A BV id, an av number, or a full URL all work. Higher bitrate needs your own
 cookies: `--cookies cookies.txt`.
-
-## Troubleshooting
-
-| Message | Meaning |
-|---|---|
-| clipboard is empty | copy a Bilibili link first |
-| `[失败] 退出码 2` | bad arguments (unsupported format) |
-| `[失败] 退出码 3` | video deleted, geo-restricted or invisible |
-| `[失败] 退出码 4` | login required (members-only or private) |
-| `[失败] 退出码 5` | rate limited, wait a few minutes |
-| `[失败] 退出码 6` | network problem, retry |
 
 ## Study and compliance
 
